@@ -58,6 +58,7 @@ export interface Property {
   fireplace?: boolean;
   deck?: boolean;
   pool?: boolean;
+  dining?: boolean;
 }
 
 export interface OwnedProperty extends Property {
@@ -198,6 +199,7 @@ export interface MoveInChecklistData {
     fireplace: boolean;
     deck: boolean;
     pool: boolean;
+    dining: boolean;
   };
   items: MoveInChecklistItem[];
   explanations: Record<string, string>;

@@ -593,6 +593,7 @@ export default function LeaseBuilder() {
                     fireplace: false,
                     deck: false,
                     pool: false,
+                    dining: false,
                   },
                   items: currentLease.moveInChecklist?.items || [],
                   explanations: currentLease.moveInChecklist?.explanations || {},

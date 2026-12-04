@@ -26,6 +26,7 @@ interface PropertyFeatures {
   fireplace: boolean;
   deck: boolean;
   pool: boolean;
+  dining: boolean;
 }
 
 interface RoomLabels {
@@ -44,6 +45,7 @@ const DEFAULT_FEATURES: PropertyFeatures = {
   fireplace: false,
   deck: false,
   pool: false,
+  dining: false,
 };
 
 const DEFAULT_ROOM_LABELS: RoomLabels = {
@@ -63,6 +65,7 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
       fireplace: property.fireplace ?? initialData?.features?.fireplace ?? false,
       deck: property.deck ?? initialData?.features?.deck ?? false,
       pool: property.pool ?? initialData?.features?.pool ?? false,
+      dining: property.dining ?? initialData?.features?.dining ?? false,
     };
   });
 
@@ -140,7 +143,19 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
     checklist.push({ id: 'lv-5', category: 'Living Areas', item: 'Doors - locks and hinges working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
     checklist.push({ id: 'lv-6', category: 'Living Areas', item: 'Light fixtures and outlets working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
     checklist.push({ id: 'lv-7', category: 'Living Areas', item: 'Baseboards - no damage or missing pieces', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
-
+    
+    // Dining
+    if (feats.dining) {
+      checklist.push({ id: 'dn-1', category: 'Dining', item: 'Dining table - condition noted', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'dn-2', category: 'Dining', item: 'Dining chairs - condition noted', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'dn-3', category: 'Dining', item: 'Light fixtures - working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'dn-4', category: 'Dining', item: 'Windows - glass intact, screens present', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'dn-5', category: 'Dining', item: 'Walls - no holes, cracks, or stains', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'dn-6', category: 'Dining', item: 'Flooring - no stains, tears, or damage', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'dn-7', category: 'Dining', item: 'Baseboards - no damage or missing pieces', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'dn-8', category: 'Dining', item: 'Closet/pantry - shelves intact', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+    }
+    
     // Garage
     if (feats.garage) {
       checklist.push({ id: 'gr-1', category: 'Garage', item: 'Garage door - opener and manual working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
@@ -468,6 +483,16 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
               className="h-4 w-4 text-blue-600"
             />
             <label htmlFor="pool" className="text-xs text-gray-700">Pool</label>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="dining"
+              checked={features.dining}
+              onChange={e => updateFeatures({ dining: e.target.checked })}
+              className="h-4 w-4 text-blue-600"
+            />
+            <label htmlFor="dining" className="text-xs text-gray-700">Dining</label>
           </div>
         </div>
         
