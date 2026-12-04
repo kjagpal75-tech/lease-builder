@@ -145,16 +145,6 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
     checklist.push({ id: 'lv-7', category: 'Living Areas', item: 'Baseboards - no damage or missing pieces', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
     
     // Dining
-    if (feats.dining) {
-      checklist.push({ id: 'dn-1', category: 'Dining', item: 'Dining table - condition noted', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
-      checklist.push({ id: 'dn-2', category: 'Dining', item: 'Dining chairs - condition noted', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
-      checklist.push({ id: 'dn-3', category: 'Dining', item: 'Light fixtures - working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
-      checklist.push({ id: 'dn-4', category: 'Dining', item: 'Windows - glass intact, screens present', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
-      checklist.push({ id: 'dn-5', category: 'Dining', item: 'Walls - no holes, cracks, or stains', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
-      checklist.push({ id: 'dn-6', category: 'Dining', item: 'Flooring - no stains, tears, or damage', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
-      checklist.push({ id: 'dn-7', category: 'Dining', item: 'Baseboards - no damage or missing pieces', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
-      checklist.push({ id: 'dn-8', category: 'Dining', item: 'Closet/pantry - shelves intact', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
-    }
     
     // Garage
     if (feats.garage) {
