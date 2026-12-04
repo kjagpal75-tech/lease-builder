@@ -582,7 +582,26 @@ export default function LeaseBuilder() {
             <div className="mt-6">
               <MoveInConditionChecklist
                 property={currentLease.property}
-                initialData={currentLease.moveInChecklist}
+                initialData={{
+                  ...(currentLease.moveInChecklist || {}),
+                  features: currentLease.moveInChecklist?.features || {
+                    bedrooms: 0,
+                    bathrooms: 0,
+                    kitchen: false,
+                    garage: false,
+                    basement: false,
+                    fireplace: false,
+                    deck: false,
+                    pool: false,
+                  },
+                  items: currentLease.moveInChecklist?.items || [],
+                  explanations: currentLease.moveInChecklist?.explanations || {},
+                  attachments: currentLease.moveInChecklist?.attachments || [],
+                  roomLabels: currentLease.moveInChecklist?.roomLabels,
+                  leaseStartDate: currentLease.terms.startDate,
+                }}
+                landlords={currentLease.landlords}
+                tenants={currentLease.tenants}
                 onSave={(data) => {
                   if (currentLease) {
                     const updatedLease = {

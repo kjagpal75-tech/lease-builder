@@ -31,20 +31,28 @@ function fillLine(label: string, value?: string): string {
     </div>`;
 }
 
+/** The old default description text that should be treated as empty */
+const OLD_DEFAULT_DESCRIPTION = 'Click to add a description or notes about the condition of this item.';
+
 /** Build one pen-friendly checklist row (Condition / Item / Comments) */
 function buildItemRow(item: MoveInChecklistItem, explanations: Record<string, string>): string {
-  const note = explanations[item.id] && explanations[item.id].trim() ? explanations[item.id].trim() : '';
-  const hasIssue = !item.checked;
-  const okBox = item.checked
-    ? '<span class="box box-checked">X</span>'
-    : '<span class="box"></span>';
-  const issueBox = hasIssue && note
+  // Use item.description as primary source for comments, fallback to explanations
+  // Filter out the old default description text that may exist in saved data
+  const rawDescription = item.description && item.description.trim() ? item.description.trim() : '';
+  const description = rawDescription === OLD_DEFAULT_DESCRIPTION ? '' : rawDescription;
+  const explanation = explanations[item.id] && explanations[item.id].trim() ? explanations[item.id].trim() : '';
+  const note = description || explanation;
+  const isChecked = item.checked;
+  const okBox = isChecked
+    ? '<span class="box"></span>'
+    : '<span class="box box-checked">X</span>';
+  const issueBox = isChecked
     ? '<span class="box box-checked">X</span>'
     : '<span class="box"></span>';
 
-  const prefill = note
+  const prefill = note && note.trim()
     ? `<div class="note-prefill">${escapeHtml(note)}</div>`
-    : '';
+    : `<div class="note-prefill"></div>`;
 
   return `
             <tr>
@@ -67,6 +75,13 @@ interface RoomLabels {
   bathrooms: string[];
 }
 
+interface Party {
+  name: string;
+  address: string;
+  phone: string;
+  email: string;
+}
+
 /** Generate a pen-friendly Move-In Condition Report (industry standard layout) */
 export const generateMoveInChecklistHTML = (
   property: Property,
@@ -74,9 +89,15 @@ export const generateMoveInChecklistHTML = (
   items: MoveInChecklistItem[],
   explanations: Record<string, string>,
   attachments: Attachment[],
-  roomLabels?: RoomLabels
+  roomLabels?: RoomLabels,
+  landlords?: Party[],
+  tenants?: Party[],
+  leaseStartDate?: string
 ): string => {
   const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const inspectionDate = leaseStartDate || today;
+  const moveInDate = leaseStartDate || today;
+  const leaseTermStarts = leaseStartDate || today;
 
   // Honor property features set in Lease Review page
   // Use || (not ??) so 0/undefined both fall through to features
@@ -408,17 +429,17 @@ export const generateMoveInChecklistHTML = (
         </td>
         <td>
           ${fillLine('City / State / ZIP', [property.city, property.state, property.zipCode].filter(Boolean).join(' '))}
-          ${fillLine('Inspection Date', today)}
+          ${fillLine('Inspection Date', inspectionDate)}
         </td>
       </tr>
       <tr class="meta-row">
         <td>
-          ${fillLine('Landlord / Property Manager')}
-          ${fillLine('Tenant(s)')}
+          ${fillLine('Landlord Name', landlords?.[0]?.name || '')}
+          ${fillLine('Tenant Name', tenants?.map(t => t.name).join(', ') || '')}
         </td>
         <td>
-          ${fillLine('Move-In Date')}
-          ${fillLine('Lease Term Starts')}
+          ${fillLine('Move-In Date', moveInDate)}
+          ${fillLine('Lease Term Starts', leaseTermStarts)}
         </td>
       </tr>
     </table>
@@ -502,9 +523,12 @@ export const previewMoveInChecklistPDF = (
   items: MoveInChecklistItem[],
   explanations: Record<string, string>,
   attachments: Attachment[],
-  roomLabels?: RoomLabels
+  roomLabels?: RoomLabels,
+  landlords?: Party[],
+  tenants?: Party[],
+  leaseStartDate?: string
 ): void => {
-  const htmlContent = generateMoveInChecklistHTML(property, features, items, explanations, attachments, roomLabels);
+  const htmlContent = generateMoveInChecklistHTML(property, features, items, explanations, attachments, roomLabels, landlords, tenants, leaseStartDate);
 
   const printWindow = window.open('', '_blank', 'width=850,height=1000,popup=yes');
   if (!printWindow) {

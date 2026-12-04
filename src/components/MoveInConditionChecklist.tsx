@@ -2,10 +2,19 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Property, MoveInChecklistData, MoveInChecklistItem, Attachment } from '@/types/lease';
 import { previewMoveInChecklistPDF } from '@/lib/moveInChecklistPdf';
 
+interface Party {
+  name: string;
+  address: string;
+  phone: string;
+  email: string;
+}
+
 interface MoveInConditionChecklistProps {
   property: Property;
   initialData?: MoveInChecklistData;
   onSave?: (data: MoveInChecklistData) => void;
+  landlords?: Party[];
+  tenants?: Party[];
 }
 
 interface PropertyFeatures {
@@ -24,7 +33,7 @@ interface RoomLabels {
   bathrooms: string[];
 }
 
-const DEFAULT_DESCRIPTION = 'Click to add a description or notes about the condition of this item.';
+const DEFAULT_DESCRIPTION = '';
 
 const DEFAULT_FEATURES: PropertyFeatures = {
   bedrooms: 0,
@@ -42,7 +51,7 @@ const DEFAULT_ROOM_LABELS: RoomLabels = {
   bathrooms: [],
 };
 
-export default function MoveInConditionChecklist({ property, initialData, onSave }: MoveInConditionChecklistProps) {
+export default function MoveInConditionChecklist({ property, initialData, onSave, landlords, tenants }: MoveInConditionChecklistProps) {
   const [features, setFeatures] = useState<PropertyFeatures>(() => {
     // Honor property features set in Lease Review page; fall back to saved checklist data
     return {
@@ -223,51 +232,34 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
   }, [onSave]);
 
   const toggleItem = (id: string) => {
-    setItems(prev => {
-      const updated = prev.map(item =>
-        item.id === id ? { ...item, checked: !item.checked } : item
-      );
-      saveChecklistData(updated, features, explanations, attachments, roomLabels);
-      return updated;
-    });
+    setItems(prev => prev.map(item =>
+      item.id === id ? { ...item, checked: !item.checked } : item
+    ));
   };
 
   const updateExplanation = (id: string, explanation: string) => {
-    setExplanations(prev => {
-      const updated = { ...prev, [id]: explanation };
-      saveChecklistData(items, features, updated, attachments, roomLabels);
-      return updated;
-    });
+    setExplanations(prev => ({ ...prev, [id]: explanation }));
   };
 
   const updateItemDescription = (id: string, description: string) => {
-    setItems(prev => {
-      const updated = prev.map(item => (item.id === id ? { ...item, description } : item));
-      saveChecklistData(updated, features, explanations, attachments, roomLabels);
-      return updated;
-    });
+    setItems(prev => prev.map(item => (item.id === id ? { ...item, description } : item)));
   };
 
   const updateFeatures = (newFeatures: Partial<PropertyFeatures>) => {
     const updated = { ...features, ...newFeatures };
     setFeatures(updated);
-    // Rebuild the checklist to match the selected features and persist it
     const regenerated = mergeItemState(generateItems(updated, roomLabels), items);
     setItems(regenerated);
-    saveChecklistData(regenerated, updated, explanations, attachments, roomLabels);
   };
 
   const updateRoomLabels = (newLabels: RoomLabels) => {
     setRoomLabels(newLabels);
-    // Rebuild the checklist to match the selected features and persist it
     const regenerated = mergeItemState(generateItems(features, newLabels), items);
     setItems(regenerated);
-    saveChecklistData(regenerated, features, explanations, attachments, newLabels);
   };
 
   const handleAttachmentsChange = (newAttachments: Attachment[]) => {
     setAttachments(newAttachments);
-    saveChecklistData(items, features, explanations, newAttachments, roomLabels);
   };
 
   const downloadReport = () => {
@@ -306,35 +298,23 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
     });
 
     content += `\n---\n\n`;
-    content += `## SIGNATURES\n\n`;
-    content += `By signing below, both parties acknowledge they have reviewed the condition checklist and agree on the documented condition of the property.\n\n`;
-    
-    // Landlord signatures (2)
-    content += `### LANDLORD SIGNATURES\n\n`;
+    content += `## LANDLORD SIGNATURES\n\n`;
     content += `Landlord 1 Signature: ________________________\n`;
-    content += `Landlord 1 Name: ________________________\n`;
-    content += `Landlord 1 Date: ________________________\n\n`;
+    content += `Landlord 1 Name: ${landlords?.[0]?.name || ''}\n\n`;
     content += `Landlord 2 Signature: ________________________\n`;
-    content += `Landlord 2 Name: ________________________\n`;
-    content += `Landlord 2 Date: ________________________\n\n`;
+    content += `Landlord 2 Name: ${landlords?.[1]?.name || ''}\n\n`;
     
-    // Tenant signatures (5)
-    content += `### TENANT SIGNATURES\n\n`;
+    content += `## TENANT SIGNATURES\n\n`;
     content += `Tenant 1 Signature: ________________________\n`;
-    content += `Tenant 1 Name: ________________________\n`;
-    content += `Tenant 1 Date: ________________________\n\n`;
+    content += `Tenant 1 Name: ${tenants?.[0]?.name || ''}\n\n`;
     content += `Tenant 2 Signature: ________________________\n`;
-    content += `Tenant 2 Name: ________________________\n`;
-    content += `Tenant 2 Date: ________________________\n\n`;
+    content += `Tenant 2 Name: ${tenants?.[1]?.name || ''}\n\n`;
     content += `Tenant 3 Signature: ________________________\n`;
-    content += `Tenant 3 Name: ________________________\n`;
-    content += `Tenant 3 Date: ________________________\n\n`;
+    content += `Tenant 3 Name: ${tenants?.[2]?.name || ''}\n\n`;
     content += `Tenant 4 Signature: ________________________\n`;
-    content += `Tenant 4 Name: ________________________\n`;
-    content += `Tenant 4 Date: ________________________\n\n`;
+    content += `Tenant 4 Name: ${tenants?.[3]?.name || ''}\n\n`;
     content += `Tenant 5 Signature: ________________________\n`;
-    content += `Tenant 5 Name: ________________________\n`;
-    content += `Tenant 5 Date: ________________________\n`;
+    content += `Tenant 5 Name: ${tenants?.[4]?.name || ''}\n`;
 
     const blob = new Blob([content], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -347,7 +327,7 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
 
   const previewAsPDF = () => {
     try {
-      previewMoveInChecklistPDF(property, features, items, explanations, attachments, roomLabels);
+      previewMoveInChecklistPDF(property, features, items, explanations, attachments, roomLabels, landlords, tenants, initialData?.leaseStartDate);
     } catch (error) {
       console.error('Error generating PDF preview:', error);
       alert('Error generating PDF preview. Please allow pop-ups and try again.');
@@ -377,6 +357,29 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
           >
             Preview as PDF
           </button>
+        </div>
+      </div>
+
+      {/* Landlord and Tenant Names Display */}
+      <div className="bg-gray-50 border border-gray-200 rounded-md p-4 mb-4">
+        <h3 className="text-sm font-semibold text-gray-900 mb-2">Property Parties</h3>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <span className="text-gray-600">Landlord:</span>
+            {landlords?.[0]?.name ? (
+              <span className="text-gray-800">{landlords[0].name}</span>
+            ) : (
+              <span className="text-gray-400">Not specified</span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-gray-600">Tenant:</span>
+            {tenants?.[0]?.name ? (
+              <span className="text-gray-800">{tenants[0].name}</span>
+            ) : (
+              <span className="text-gray-400">Not specified</span>
+            )}
+          </div>
         </div>
       </div>
 

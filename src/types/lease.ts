@@ -207,6 +207,7 @@ export interface MoveInChecklistData {
     bedrooms: string[];
     bathrooms: string[];
   };
+  leaseStartDate?: string;
 }
 
 export interface LeaseDocument {
