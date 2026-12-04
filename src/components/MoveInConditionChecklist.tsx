@@ -141,11 +141,18 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
     checklist.push({ id: 'lv-3', category: 'Living Areas', item: 'Flooring - no stains, tears, or damage', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
     checklist.push({ id: 'lv-4', category: 'Living Areas', item: 'Windows - glass intact, screens present', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
     checklist.push({ id: 'lv-5', category: 'Living Areas', item: 'Doors - locks and hinges working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
-    checklist.push({ id: 'lv-6', category: 'Living Areas', item: 'Light fixtures and outlets working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
-    checklist.push({ id: 'lv-7', category: 'Living Areas', item: 'Baseboards - no damage or missing pieces', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+     checklist.push({ id: 'lv-6', category: 'Living Areas', item: 'Light fixtures and outlets working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
     
     // Dining
-    
+    if (feats.dining) {
+      checklist.push({ id: 'dn-1', category: 'Dining', item: 'Walls - no holes, cracks, or stains', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'dn-2', category: 'Dining', item: 'Ceiling - no water stains or damage', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'dn-3', category: 'Dining', item: 'Flooring - no stains, tears, or damage', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'dn-4', category: 'Dining', item: 'Windows - glass intact, screens present', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'dn-5', category: 'Dining', item: 'Doors - locks and hinges working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'dn-6', category: 'Dining', item: 'Light fixtures and outlets working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+    }
+
     // Garage
     if (feats.garage) {
       checklist.push({ id: 'gr-1', category: 'Garage', item: 'Garage door - opener and manual working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });

@@ -20,6 +20,7 @@ interface ChecklistFeatures {
   fireplace: boolean;
   deck: boolean;
   pool: boolean;
+  dining: boolean;
 }
 
 /** Render a fill-in line: shows the saved value when present, otherwise a blank rule */
@@ -110,6 +111,7 @@ export const generateMoveInChecklistHTML = (
     fireplace: property.fireplace || features.fireplace || false,
     deck: property.deck || features.deck || false,
     pool: property.pool || features.pool || false,
+    dining: property.dining || features.dining || false,
   };
 
   // Group items by category (preserves insertion order)
@@ -456,12 +458,7 @@ export const generateMoveInChecklistHTML = (
     ${sections}
 
     <div class="section">
-      <div class="block-title">Utility Meter Readings at Move-In</div>
-      <table class="grid">
-        <tr><th>Water Meter</th><td><span class="write-in"></span></td><th style="width:1.6in">Electric Meter</th><td><span class="write-in"></span></td></tr>
-        <tr><th>Gas Meter</th><td><span class="write-in"></span></td><th style="width:1.6in">Other</th><td><span class="write-in"></span></td></tr>
-      </table>
-    </div>
+(no change)
 
     <div class="section">
       <div class="block-title">Keys, Remotes &amp; Accessories Issued</div>
