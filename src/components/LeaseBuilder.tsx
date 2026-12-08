@@ -594,12 +594,14 @@ export default function LeaseBuilder() {
                     deck: false,
                     pool: false,
                     dining: false,
+                    loft: false,
                   },
                   items: currentLease.moveInChecklist?.items || [],
                   explanations: currentLease.moveInChecklist?.explanations || {},
                   attachments: currentLease.moveInChecklist?.attachments || [],
                   roomLabels: currentLease.moveInChecklist?.roomLabels,
                   leaseStartDate: currentLease.terms.startDate,
+                  lastUpdated: currentLease.updatedAt,
                 }}
                 landlords={currentLease.landlords}
                 tenants={currentLease.tenants}

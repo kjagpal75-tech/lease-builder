@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { Attachment } from '@/types/lease';
+import { Attachment, Signature } from '@/types/lease';
+import SignatureCanvasComponent from './SignatureCanvas';
 
 interface DocumentAttachmentsProps {
   attachments: Attachment[];
@@ -14,6 +15,8 @@ export default function DocumentAttachments({
 }: DocumentAttachmentsProps) {
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [esignModal, setEsignModal] = useState<{ attachment: Attachment; index: number; signingUrl?: string } | null>(null);
+  const [esignSignatures, setEsignSignatures] = useState<Signature[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -79,6 +82,33 @@ export default function DocumentAttachments({
       console.error('Error downloading file:', error);
       alert('Error downloading file');
     }
+  };
+
+  const handleSendForESignature = (attachment: Attachment, index: number) => {
+    // Generate a shareable link to the standalone signing page
+    // Only pass the token in the URL - document data is stored in localStorage
+    const token = `sig_${Date.now()}_${index}`;
+    const signingUrl = `https://kjagpal75-tech.github.io/lease-builder/sign.html?token=${encodeURIComponent(token)}`;
+    
+    // Store the signing data in localStorage for later retrieval
+    const signingData = {
+      attachment,
+      token,
+      signatures: [],
+    };
+    localStorage.setItem(`esign_${token}`, JSON.stringify(signingData));
+    
+    // Show a modal with the link for copying
+    setEsignModal({ attachment, index, signingUrl });
+  };
+
+  const closeEsignModal = () => {
+    setEsignModal(null);
+    setEsignSignatures([]);
+  };
+
+  const handleEsignatureComplete = (signerName: string, signature: Signature) => {
+    setEsignSignatures(prev => [...prev, signature]);
   };
 
   const getFileInfo = (base64: string) => {
@@ -162,6 +192,13 @@ export default function DocumentAttachments({
                   </button>
                   <button
                     type="button"
+                    onClick={() => handleSendForESignature(attachment, index)}
+                    className="px-3 py-1 text-sm bg-purple-100 text-purple-800 rounded hover:bg-purple-200"
+                  >
+                    Send for E-Signature
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => removeAttachment(index)}
                     className="px-3 py-1 text-sm bg-red-100 text-red-800 rounded hover:bg-red-200"
                   >
@@ -187,6 +224,109 @@ export default function DocumentAttachments({
           </div>
         </div>
       )}
+
+      {esignModal && (
+        <div className="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[95vh] flex flex-col">
+            <div className="flex justify-between items-center p-4 border-b">
+              <h4 className="font-semibold">E-Sign Document</h4>
+              <button onClick={closeEsignModal} className="text-gray-500 hover:text-gray-800">✕</button>
+            </div>
+            <div className="flex-1 overflow-auto p-2">
+              {esignModal.signingUrl ? (
+                // Show shareable link modal
+                <div className="space-y-4">
+                  <div className="mb-4 p-4 bg-gray-50 rounded-md">
+                    <p className="text-sm text-gray-700"><strong>Document:</strong> {esignModal.attachment.title}</p>
+                    <p className="text-sm text-gray-700"><strong>File:</strong> {esignModal.attachment.filename}</p>
+                    <iframe src={esignModal.attachment.data} className="w-full h-[400px] mt-2 rounded border" title="Document to Sign" />
+                  </div>
+                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-md">
+                    <p className="text-sm font-medium text-blue-900 mb-2">Shareable Signing Link</p>
+                    <p className="text-xs text-blue-800 mb-2">Copy this link and send it to the tenant/landlord via email:</p>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={esignModal.signingUrl}
+                        readOnly
+                        className="flex-1 px-3 py-2 bg-white border border-gray-300 rounded text-sm text-blue-800"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(esignModal.signingUrl!);
+                          alert('Link copied to clipboard!');
+                        }}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                      >
+                        Copy Link
+                      </button>
+                    </div>
+                    <p className="text-xs text-blue-700 mt-2">
+                      The recipient can open this link in any browser to sign the document.
+                    </p>
+                  </div>
+                  <div className="space-y-4">
+                    <h5 className="text-sm font-medium text-gray-700">Or sign directly here:</h5>
+                    <div className="space-y-3">
+                      <SignatureCanvasComponent
+                        signerName="Tenant"
+                        onSignatureComplete={(signature) => handleEsignatureComplete('Tenant', signature)}
+                      />
+                      <SignatureCanvasComponent
+                        signerName="Landlord"
+                        onSignatureComplete={(signature) => handleEsignatureComplete('Landlord', signature)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                // Legacy in-app signing (fallback)
+                <div className="space-y-4">
+                  <div className="mb-4 p-4 bg-gray-50 rounded-md">
+                    <p className="text-sm text-gray-700"><strong>Document:</strong> {esignModal.attachment.title}</p>
+                    <p className="text-sm text-gray-700"><strong>File:</strong> {esignModal.attachment.filename}</p>
+                    <iframe src={esignModal.attachment.data} className="w-full h-[400px] mt-2 rounded border" title="Document to Sign" />
+                  </div>
+                  <div className="space-y-4">
+                    <h5 className="text-sm font-medium text-gray-700">Signers</h5>
+                    <div className="space-y-3">
+                      <SignatureCanvasComponent
+                        signerName="Tenant"
+                        onSignatureComplete={(signature) => handleEsignatureComplete('Tenant', signature)}
+                      />
+                      <SignatureCanvasComponent
+                        signerName="Landlord"
+                        onSignatureComplete={(signature) => handleEsignatureComplete('Landlord', signature)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="p-4 border-t flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={closeEsignModal}
+                className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  alert(`Document "${esignModal.attachment.title}" sent for e-signature.\n\nSignatures collected:\n${esignSignatures.map(s => `${s.name} (${s.method})`).join('\n')}`);
+                  closeEsignModal();
+                }}
+                className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700"
+              >
+                Send for Signature
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {attachments.length === 0 && (
         <div className="text-center py-8 text-gray-500">
           <p className="text-sm">No attachments yet</p>

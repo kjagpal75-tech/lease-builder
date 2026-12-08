@@ -27,6 +27,7 @@ interface PropertyFeatures {
   deck: boolean;
   pool: boolean;
   dining: boolean;
+  loft: boolean;
 }
 
 interface RoomLabels {
@@ -46,6 +47,7 @@ const DEFAULT_FEATURES: PropertyFeatures = {
   deck: false,
   pool: false,
   dining: false,
+  loft: false,
 };
 
 const DEFAULT_ROOM_LABELS: RoomLabels = {
@@ -66,6 +68,7 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
       deck: property.deck ?? initialData?.features?.deck ?? false,
       pool: property.pool ?? initialData?.features?.pool ?? false,
       dining: property.dining ?? initialData?.features?.dining ?? false,
+      loft: property.loft ?? initialData?.features?.loft ?? false,
     };
   });
 
@@ -141,7 +144,7 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
     checklist.push({ id: 'lv-3', category: 'Living Areas', item: 'Flooring - no stains, tears, or damage', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
     checklist.push({ id: 'lv-4', category: 'Living Areas', item: 'Windows - glass intact, screens present', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
     checklist.push({ id: 'lv-5', category: 'Living Areas', item: 'Doors - locks and hinges working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
-     checklist.push({ id: 'lv-6', category: 'Living Areas', item: 'Light fixtures and outlets working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+    checklist.push({ id: 'lv-6', category: 'Living Areas', item: 'Light fixtures and outlets working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
     
     // Dining
     if (feats.dining) {
@@ -151,6 +154,17 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
       checklist.push({ id: 'dn-4', category: 'Dining', item: 'Windows - glass intact, screens present', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
       checklist.push({ id: 'dn-5', category: 'Dining', item: 'Doors - locks and hinges working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
       checklist.push({ id: 'dn-6', category: 'Dining', item: 'Light fixtures and outlets working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+    }
+
+    // Loft
+    if (feats.loft) {
+      checklist.push({ id: 'lf-1', category: 'Loft', item: 'Floor - no cracks or damage', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'lf-2', category: 'Loft', item: 'Ceiling - no water stains or damage', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'lf-3', category: 'Loft', item: 'Windows - glass intact, screens present', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'lf-4', category: 'Loft', item: 'Doors - locks and hinges working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'lf-5', category: 'Loft', item: 'Light fixtures and outlets working', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'lf-6', category: 'Loft', item: 'Railings - secure and intact (if applicable)', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
+      checklist.push({ id: 'lf-7', category: 'Loft', item: 'Storage areas - shelves and hooks intact', description: DEFAULT_DESCRIPTION, checked: false, attachments: [] });
     }
 
     // Garage
@@ -226,12 +240,53 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
     mergeItemState(generateItems(features, roomLabels), initialData?.items || [])
   );
 
+  // Track the last-updated timestamp of the incoming checklist data so we can
+  // re-hydrate local state when a newer saved version is loaded (sticky based on last update).
+  const [lastUpdated, setLastUpdated] = useState<string | undefined>(initialData?.lastUpdated);
+
   // Regenerate the checklist whenever the property features or room labels change (preserving inspection state)
   useEffect(() => {
     setItems(prev => mergeItemState(generateItems(features, roomLabels), prev));
   }, [features, roomLabels, generateItems, mergeItemState]);
 
+  // When a newer saved checklist is loaded (e.g. navigating back to the review page),
+  // re-hydrate all local state from initialData so the checklist stays sticky to the
+  // most recent saved version.
+  useEffect(() => {
+    if (!initialData) return;
+    if (initialData.lastUpdated === lastUpdated) return;
+
+    setLastUpdated(initialData.lastUpdated);
+
+    const nextFeatures: PropertyFeatures = {
+      bedrooms: property.bedrooms ?? initialData.features?.bedrooms ?? 0,
+      bathrooms: property.bathrooms ?? initialData.features?.bathrooms ?? 0,
+      kitchen: property.kitchen ?? initialData.features?.kitchen ?? false,
+      garage: property.garage ?? initialData.features?.garage ?? false,
+      basement: property.basement ?? initialData.features?.basement ?? false,
+      fireplace: property.fireplace ?? initialData.features?.fireplace ?? false,
+      deck: property.deck ?? initialData.features?.deck ?? false,
+      pool: property.pool ?? initialData.features?.pool ?? false,
+      dining: property.dining ?? initialData.features?.dining ?? false,
+      loft: property.loft ?? initialData.features?.loft ?? false,
+    };
+    setFeatures(nextFeatures);
+
+    const savedLabels = initialData.roomLabels;
+    const nextLabels: RoomLabels = {
+      bedrooms: savedLabels?.bedrooms?.slice(0, nextFeatures.bedrooms) || Array(nextFeatures.bedrooms).fill(''),
+      bathrooms: savedLabels?.bathrooms?.slice(0, nextFeatures.bathrooms) || Array(nextFeatures.bathrooms).fill(''),
+    };
+    setRoomLabels(nextLabels);
+
+    setExplanations(initialData.explanations || {});
+    setAttachments(initialData.attachments || []);
+    setItems(mergeItemState(generateItems(nextFeatures, nextLabels), initialData.items || []));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialData?.lastUpdated]);
+
   const saveChecklistData = useCallback((updatedItems: MoveInChecklistItem[], updatedFeatures: PropertyFeatures, updatedExplanations: Record<string, string>, updatedAttachments: Attachment[], updatedRoomLabels?: RoomLabels) => {
+    const lastUpdatedTimestamp = new Date().toISOString();
     if (onSave) {
       onSave({
         features: updatedFeatures,
@@ -239,6 +294,7 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
         explanations: updatedExplanations,
         attachments: updatedAttachments,
         roomLabels: updatedRoomLabels,
+        lastUpdated: lastUpdatedTimestamp,
       });
     }
   }, [onSave]);
@@ -285,6 +341,7 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
     content += `Fireplace: ${features.fireplace ? 'Yes' : 'No'}\n`;
     content += `Deck: ${features.deck ? 'Yes' : 'No'}\n`;
     content += `Pool: ${features.pool ? 'Yes' : 'No'}\n`;
+    content += `Loft: ${features.loft ? 'Yes' : 'No'}\n`;
     content += `\nDate: ${new Date().toLocaleDateString()}\n\n`;
     content += `---\n\n`;
 
@@ -491,6 +548,16 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
             />
             <label htmlFor="dining" className="text-xs text-gray-700">Dining</label>
           </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="loft"
+              checked={features.loft}
+              onChange={e => updateFeatures({ loft: e.target.checked })}
+              className="h-4 w-4 text-blue-600"
+            />
+            <label htmlFor="loft" className="text-xs text-gray-700">Loft</label>
+          </div>
         </div>
         
         {/* Bedroom labels */}
@@ -511,6 +578,17 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
                     placeholder={`Bedroom ${index + 1}`}
                     className="flex-1 px-2 py-1 text-xs border border-gray-300 rounded bg-white text-gray-900"
                   />
+                  <button
+                    onClick={() => {
+                      const newBedrooms = [...roomLabels.bedrooms];
+                      newBedrooms.splice(index, 1);
+                      updateRoomLabels({ ...roomLabels, bedrooms: newBedrooms });
+                    }}
+                    className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600"
+                    title="Remove bedroom"
+                  >
+                    X
+                  </button>
                 </div>
               ))}
               {/* Add empty inputs for new bedrooms */}
@@ -551,6 +629,17 @@ export default function MoveInConditionChecklist({ property, initialData, onSave
                     placeholder={`Bathroom ${index + 1}`}
                     className="flex-1 px-2 py-1 text-xs border border-gray-300 rounded bg-white text-gray-900"
                   />
+                  <button
+                    onClick={() => {
+                      const newBathrooms = [...roomLabels.bathrooms];
+                      newBathrooms.splice(index, 1);
+                      updateRoomLabels({ ...roomLabels, bathrooms: newBathrooms });
+                    }}
+                    className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600"
+                    title="Remove bathroom"
+                  >
+                    X
+                  </button>
                 </div>
               ))}
               {/* Add empty inputs for new bathrooms */}

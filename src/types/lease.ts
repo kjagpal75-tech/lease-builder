@@ -59,6 +59,7 @@ export interface Property {
   deck?: boolean;
   pool?: boolean;
   dining?: boolean;
+  loft?: boolean;
 }
 
 export interface OwnedProperty extends Property {
@@ -200,6 +201,7 @@ export interface MoveInChecklistData {
     deck: boolean;
     pool: boolean;
     dining: boolean;
+    loft: boolean;
   };
   items: MoveInChecklistItem[];
   explanations: Record<string, string>;
@@ -210,6 +212,8 @@ export interface MoveInChecklistData {
     bathrooms: string[];
   };
   leaseStartDate?: string;
+  /** ISO timestamp of when the checklist was last saved/updated. Used to make the checklist sticky based on last update. */
+  lastUpdated?: string;
 }
 
 export interface LeaseDocument {
