@@ -9,6 +9,11 @@ interface PublicSignPageProps {
   searchParams: Promise<{ token: string }>;
 }
 
+// Generate static params for /signature/[token] to work with output: export
+export const generateStaticParams = () => [
+  { token: '' },
+];
+
 export default function PublicSignPage({ searchParams }: PublicSignPageProps) {
   const router = useRouter();
   const resolvedSearchParams = use(searchParams);
